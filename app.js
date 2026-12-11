@@ -1,6 +1,7 @@
 import { AC_TYPES, BRAND_CATALOG, ERROR_CODES, TROUBLESHOOT_FLOWS } from './data/error-codes.js';
 import { BRAND_LOGOS } from './data/brand-logos.js';
 import { BRAND_SENSORS } from './data/sensors.js';
+import { validateBackupPayload, sanitizeSafeId, isValidPngDataUrl } from './data/backup-validator.js';
 import {
   calculateOperatingPressures,
   calculateSuperheatSubcool,
@@ -24,6 +25,16 @@ const STORAGE_KEYS = {
   THEME: 'hvac_pro_theme_v1'
 };
 
+const initialValidated = validateBackupPayload(
+  {
+    tech: loadJSON(STORAGE_KEYS.TECH, { name: '', phone: '' }),
+    notes: loadJSON(STORAGE_KEYS.NOTES, {}),
+    history: loadJSON(STORAGE_KEYS.HISTORY, []),
+    customCodes: loadJSON(STORAGE_KEYS.CUSTOM_CODES, [])
+  },
+  BRAND_CATALOG.map((b) => b.id)
+);
+
 const state = {
   activeBrand: 'tadiran',
   activeOem: 'gree',
@@ -32,12 +43,16 @@ const state = {
   gas: 'R32',
   gasMode: 'cool',
   ntcNominal: 10,
+  ntcBeta: null,
+  ntcRtTable: null,
+  ntcProfileLabel: '',
+  ntcVerification: 'verified',
   elecPhase: '1',
   capMode: 'direct',
   multiIndoorUnits: [9000, 12000, 18000],
-  notes: loadJSON(STORAGE_KEYS.NOTES, {}),
-  history: loadJSON(STORAGE_KEYS.HISTORY, []),
-  customCodes: loadJSON(STORAGE_KEYS.CUSTOM_CODES, []),
+  notes: initialValidated.ok ? initialValidated.data.notes : {},
+  history: initialValidated.ok ? initialValidated.data.history : [],
+  customCodes: initialValidated.ok ? initialValidated.data.customCodes : [],
   theme: localStorage.getItem(STORAGE_KEYS.THEME) || 'dark',
   hasSigned: false
 };
@@ -342,10 +357,12 @@ function renderErrorCodes() {
   container.innerHTML = filtered
     .map((item) => {
       const personalNote = state.notes[item.id] || '';
+      const safeId = sanitizeSafeId(item.id, 'code');
+      const safeSeverity = item.severity === 'critical' ? 'critical' : 'warning';
       const typeBadges = item.acTypes.map(getAcTypeLabel).join(' / ');
       const logo = BRAND_LOGOS[item.brand] || BRAND_LOGOS.all;
       return `
-      <article class="error-card severity-${item.severity}">
+      <article class="error-card severity-${safeSeverity}">
         <div class="error-top">
           <div class="error-code-group">
             <div class="code-badge">${escapeHTML(item.code)}</div>
@@ -383,16 +400,16 @@ function renderErrorCodes() {
             📋 העבר לדוח
           </button>
           <div style="display:flex;gap:6px">
-            ${item.isCustom ? `<button type="button" class="btn-ghost-sm" data-del-custom="${item.id}">🗑️ מחק</button>` : ''}
-            <button type="button" class="btn-ghost-sm" data-toggle-note="${item.id}">
+            ${item.isCustom ? `<button type="button" class="btn-ghost-sm" data-del-custom="${safeId}">🗑️ מחק</button>` : ''}
+            <button type="button" class="btn-ghost-sm" data-toggle-note="${safeId}">
               ${personalNote ? '✏️ הערה' : '📝 הוסף הערה'}
             </button>
           </div>
         </div>
 
-        <div class="note-input-wrap hidden" id="note-box-${item.id}">
-          <input type="text" id="note-input-${item.id}" value="${escapeHTML(personalNote)}" placeholder="שמור טיפ אישי / מק&quot;ט חלק..." />
-          <button type="button" class="btn-chip" data-save-note="${item.id}">שמור</button>
+        <div class="note-input-wrap hidden" id="note-box-${safeId}">
+          <input type="text" id="note-input-${safeId}" value="${escapeHTML(personalNote)}" placeholder="שמור טיפ אישי / מק&quot;ט חלק..." />
+          <button type="button" class="btn-chip" data-save-note="${safeId}">שמור</button>
         </div>
       </article>`;
     })
@@ -638,8 +655,20 @@ function updateNtc() {
   const res = calculateNtcSensor({
     nominalK: state.ntcNominal,
     measuredKOhm: document.getElementById('ntcMeasured').value,
-    ambientC: document.getElementById('ntcAmbient').value
+    ambientC: document.getElementById('ntcAmbient').value,
+    beta: state.ntcBeta,
+    rtTable: state.ntcRtTable
   });
+  const activeBox = document.getElementById('activeSensorProfile');
+  if (activeBox) {
+    if (state.ntcProfileLabel) {
+      activeBox.classList.remove('hidden');
+      const warn = state.ntcVerification !== 'verified' ? ' · ⚠️ אימות חלקי/אומדן — אמת מול ספר הדגם' : '';
+      activeBox.textContent = `פרופיל טעון: ${state.ntcProfileLabel} ${state.ntcRtTable ? '(טבלת R-T יצרן)' : `(Beta=${state.ntcBeta || (state.ntcNominal >= 50 ? 4050 : 3950)})`}${warn}`;
+    } else {
+      activeBox.classList.add('hidden');
+    }
+  }
 
   document.getElementById('ntcResult').innerHTML = `
     <div class="kpi-row">
@@ -699,6 +728,9 @@ function initGasTab() {
     btn.addEventListener('click', () => {
       hapticTap();
       state.ntcNominal = Number(btn.dataset.ntc);
+      state.ntcBeta = null;
+      state.ntcRtTable = null;
+      state.ntcProfileLabel = '';
       document.querySelectorAll('[data-ntc]').forEach((b) => b.classList.toggle('active', b === btn));
       updateNtc();
     });
@@ -708,49 +740,98 @@ function initGasTab() {
     document.getElementById(id).addEventListener('input', updateNtc);
   });
 
-  // Per-Brand Sensor Reference Table (one-tap load into NTC tester)
+  // Per-Brand Sensor Reference Table (search + verification badges + full profile load)
   const sensorSel = document.getElementById('sensorBrandSelect');
+  const sensorSearch = document.getElementById('sensorSearchInput');
+  const sensorBanner = document.getElementById('sensorSourceBanner');
   const sensorTableWrap = document.getElementById('brandSensorTable');
+
+  const verifBadge = (lvl) => {
+    if (lvl === 'verified') return '<span class="tag tag-verified">✓ מאומת</span>';
+    if (lvl === 'partially_verified') return '<span class="tag tag-custom">⚠️ חלקי</span>';
+    return '<span class="tag" style="color:var(--danger)">❓ לא מאומת</span>';
+  };
+
   sensorSel.innerHTML = BRAND_SENSORS.map(
     (b) => `<option value="${b.id}">${escapeHTML(b.title)} — ${escapeHTML(b.models)}</option>`
   ).join('');
 
   const renderBrandSensors = () => {
-    const entry = BRAND_SENSORS.find((b) => b.id === sensorSel.value) || BRAND_SENSORS[0];
+    const q = (sensorSearch?.value || '').trim().toLowerCase();
+    let rows = [];
+    if (q) {
+      sensorBanner.innerHTML = `🔎 <strong>תוצאות חיפוש רגשים עבור "${escapeHTML(q)}"</strong> בכל ${BRAND_SENSORS.length} הפרופילים (אמת תמיד מול ספר השירות של הדגם):`;
+      BRAND_SENSORS.forEach((b) => {
+        b.sensors.forEach((s) => {
+          const hay = `${b.brand} ${b.oem} ${b.modelNumber || ''} ${b.title} ${b.models} ${b.unitType} ${s.role} ${s.connector} ${s.kOhm}k ${s.note}`.toLowerCase();
+          if (hay.includes(q)) rows.push({ profile: b, sensor: s });
+        });
+      });
+    } else {
+      const entry = BRAND_SENSORS.find((b) => b.id === sensorSel.value) || BRAND_SENSORS[0];
+      const srcTitle = typeof entry.source === 'object' ? entry.source.title : entry.source;
+      const srcPage = typeof entry.source === 'object' && entry.source.page ? ` · ${entry.source.page}` : '';
+      sensorBanner.innerHTML = `
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <strong>${escapeHTML(entry.title)}</strong> (${escapeHTML(entry.unitType)}) ${verifBadge(entry.verificationLevel)}
+        </div>
+        ${entry.modelNumber ? `<div style="font-size:0.78rem;margin-top:2px">דגם / מס"ד: <strong dir="ltr">${escapeHTML(entry.modelNumber)}</strong></div>` : ''}
+        <div style="font-size:0.76rem;margin-top:3px">מקור: ${escapeHTML(srcTitle)}${escapeHTML(srcPage)}</div>`;
+      rows = entry.sensors.map((s) => ({ profile: entry, sensor: s }));
+    }
+
+    if (!rows.length) {
+      sensorTableWrap.innerHTML = '<div class="empty-state">לא נמצאו רגשים תואמים לחיפוש.</div>';
+      return;
+    }
+
     sensorTableWrap.innerHTML = `
       <table class="mini-table">
         <thead>
-          <tr><th>מיקום הרגש</th><th>ערך ב-25°C</th><th>הערת שטח</th><th>בדוק</th></tr>
+          <tr><th>מיקום ומחבר</th><th>ערך (25°C)</th><th>אימות / הערה</th><th>טען</th></tr>
         </thead>
         <tbody>
-          ${entry.sensors
+          ${rows
             .map(
-              (s) => `
+              ({ profile, sensor }, idx) => `
             <tr>
-              <td style="text-align:right;font-weight:700">${escapeHTML(s.role)}</td>
-              <td dir="ltr" style="font-weight:800;color:var(--accent)">${s.kOhm} KΩ</td>
-              <td style="text-align:right;font-size:0.76rem;color:var(--text-muted)">${escapeHTML(s.note)}</td>
-              <td><button type="button" class="btn-chip" data-pick-sensor="${s.kOhm}">בדוק</button></td>
+              <td style="text-align:right">
+                <strong>${escapeHTML(sensor.role)}</strong>
+                <div style="font-size:0.73rem;color:var(--text-muted)">${q ? escapeHTML(profile.title) + ' · ' : ''}${escapeHTML(sensor.connector || '')}</div>
+              </td>
+              <td dir="ltr" style="font-weight:800;color:var(--accent)">${sensor.kOhm} KΩ<div style="font-size:0.68rem;color:var(--text-muted)">β=${sensor.beta}</div></td>
+              <td style="text-align:right;font-size:0.75rem">${verifBadge(sensor.verification)} ${escapeHTML(sensor.note)}</td>
+              <td><button type="button" class="btn-chip" data-pick-idx="${idx}">טען</button></td>
             </tr>`
             )
             .join('')}
         </tbody>
       </table>`;
 
-    sensorTableWrap.querySelectorAll('[data-pick-sensor]').forEach((btn) => {
+    sensorTableWrap.querySelectorAll('[data-pick-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         hapticTap();
-        const k = Number(btn.dataset.pickSensor);
-        state.ntcNominal = k;
-        document.querySelectorAll('[data-ntc]').forEach((b) => b.classList.toggle('active', Number(b.dataset.ntc) === k));
-        document.getElementById('ntcMeasured').value = String(k);
+        const picked = rows[Number(btn.dataset.pickIdx)];
+        if (!picked) return;
+        const { profile, sensor } = picked;
+        state.ntcNominal = sensor.kOhm;
+        state.ntcBeta = sensor.beta;
+        state.ntcRtTable = sensor.rtTable || null;
+        state.ntcVerification = sensor.verification || profile.verificationLevel;
+        state.ntcProfileLabel = `${profile.title} — ${sensor.role} (${sensor.kOhm}KΩ, ${sensor.connector || ''})`;
+        document.querySelectorAll('[data-ntc]').forEach((b) => b.classList.toggle('active', Number(b.dataset.ntc) === sensor.kOhm));
+        document.getElementById('ntcMeasured').value = String(sensor.kOhm);
         updateNtc();
-        showToast(`נטען רגש ${k}KΩ לבודק`);
+        showToast(`נטען פרופיל ${sensor.role} (${sensor.kOhm}KΩ, β=${sensor.beta})`);
       });
     });
   };
 
-  sensorSel.addEventListener('change', renderBrandSensors);
+  sensorSel.addEventListener('change', () => {
+    if (sensorSearch) sensorSearch.value = '';
+    renderBrandSensors();
+  });
+  if (sensorSearch) sensorSearch.addEventListener('input', renderBrandSensors);
   renderBrandSensors();
 
   updateGasTab();
@@ -910,19 +991,19 @@ function updateVoltageDrop() {
     <div class="kpi-row">
       <div class="kpi">
         <span class="kpi-label">נפילת מתח</span>
-        <span class="kpi-value" dir="ltr">${res.dropVolts} V</span>
+        <span class="kpi-value" dir="ltr">${res.invalid ? '—' : `${res.dropVolts} V`}</span>
       </div>
       <div class="kpi">
         <span class="kpi-label">אחוז מפל</span>
-        <span class="kpi-value ${res.status === 'ok' ? 'green' : res.status === 'warning' ? 'amber' : 'red'}" dir="ltr">${res.dropPercent}%</span>
+        <span class="kpi-value ${res.status === 'ok' ? 'green' : res.status === 'warning' ? 'amber' : 'red'}" dir="ltr">${res.invalid ? '—' : `${res.dropPercent}%`}</span>
       </div>
       <div class="kpi">
         <span class="kpi-label">מתח בקצה הקו</span>
-        <span class="kpi-value" dir="ltr">${res.endVoltage} V</span>
+        <span class="kpi-value" dir="ltr">${res.invalid ? '—' : `${res.endVoltage} V`}</span>
       </div>
       <div class="kpi">
         <span class="kpi-label">חתך מומלץ</span>
-        <span class="kpi-value green">${res.recommendedMm2} מ"מ²</span>
+        <span class="kpi-value green">${res.invalid ? '—' : `${res.recommendedMm2} מ"מ²`}</span>
       </div>
     </div>
     <div class="status-banner ${res.status}">${escapeHTML(res.statusText)}</div>
@@ -1168,8 +1249,8 @@ function renderHistory() {
           </div>
         </div>
         <div class="history-btns">
-          <button type="button" class="btn-chip" data-load-job="${job.id}">טען</button>
-          <button type="button" class="btn-chip" data-del-job="${job.id}">מחק</button>
+          <button type="button" class="btn-chip" data-load-job="${sanitizeSafeId(job.id, 'job')}">טען</button>
+          <button type="button" class="btn-chip" data-del-job="${sanitizeSafeId(job.id, 'job')}">מחק</button>
         </div>
       </div>
     `
@@ -1277,7 +1358,7 @@ function initReportTab() {
         ${d.totalPrice ? `<p><strong>סה"כ לתשלום:</strong> ₪${d.totalPrice.toLocaleString()} ${d.vatMode === 'add18' ? '(כולל 18% מע"מ)' : ''}</p>` : ''}
         <p><strong>אחריות על העבודה:</strong> ${escapeHTML(d.warranty)}</p>
         ${d.techPhone ? `<p><strong>טלפון טכנאי:</strong> ${escapeHTML(d.techPhone)}</p>` : ''}
-        ${d.signatureUrl ? `<div><strong>חתימת הלקוח:</strong><br/><img class="print-sig-img" src="${d.signatureUrl}" alt="חתימת לקוח"/></div>` : ''}
+        ${isValidPngDataUrl(d.signatureUrl) ? `<div><strong>חתימת הלקוח:</strong><br/><img class="print-sig-img" src="${d.signatureUrl}" alt="חתימת לקוח"/></div>` : ''}
       </div>
     `;
     window.print();
@@ -1330,32 +1411,37 @@ function initReportTab() {
   document.getElementById('importBackupInput').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('קובץ הגיבוי גדול מדי (מקסימום 2MB)');
+      e.target.value = '';
+      return;
+    }
     try {
-      const data = JSON.parse(await file.text());
-      if (data.notes) {
-        state.notes = data.notes;
-        saveJSON(STORAGE_KEYS.NOTES, state.notes);
+      const parsed = JSON.parse(await file.text());
+      const validBrands = BRAND_CATALOG.map((b) => b.id);
+      const check = validateBackupPayload(parsed, validBrands);
+      if (!check.ok) {
+        showToast(check.error);
+        e.target.value = '';
+        return;
       }
-      if (Array.isArray(data.customCodes)) {
-        state.customCodes = data.customCodes;
-        saveJSON(STORAGE_KEYS.CUSTOM_CODES, state.customCodes);
-      }
-      if (Array.isArray(data.history)) {
-        state.history = data.history;
-        saveJSON(STORAGE_KEYS.HISTORY, state.history);
-      }
-      if (data.tech) {
-        saveJSON(STORAGE_KEYS.TECH, data.tech);
-        techNameInput.value = data.tech.name || '';
-        techPhoneInput.value = data.tech.phone || '';
-      }
+      const { tech, notes, customCodes, history } = check.data;
+      state.notes = notes;
+      state.customCodes = customCodes;
+      state.history = history;
+      saveJSON(STORAGE_KEYS.NOTES, state.notes);
+      saveJSON(STORAGE_KEYS.CUSTOM_CODES, state.customCodes);
+      saveJSON(STORAGE_KEYS.HISTORY, state.history);
+      saveJSON(STORAGE_KEYS.TECH, tech);
+      techNameInput.value = tech.name || '';
+      techPhoneInput.value = tech.phone || '';
       renderFilters();
       renderErrorCodes();
       renderHistory();
       updateBackupStats();
-      showToast('הגיבוי שוחזר בהצלחה!');
+      showToast(check.warnings.length ? `שוחזר עם ${check.warnings.length} התראות ניקוי` : 'הגיבוי שוחזר בהצלחה!');
     } catch {
-      showToast('קובץ גיבוי לא תקין');
+      showToast('קובץ גיבוי JSON לא תקין — הנתונים הקיימים נשמרו');
     }
     e.target.value = '';
   });

@@ -23,7 +23,8 @@ const server = http.createServer((req, res) => {
   const relPath = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
   const fullPath = path.resolve(ROOT, relPath);
 
-  if (!fullPath.startsWith(ROOT)) {
+  const rel = path.relative(ROOT, fullPath);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
     res.writeHead(403);
     res.end('Forbidden');
     return;

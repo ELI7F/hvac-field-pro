@@ -76,13 +76,13 @@ export function calculateMultiSplit({ outdoorTons = 3, indoorUnitsBtu = [] }) {
   const ratioPercent = outdoorBtu > 0 ? Math.round((indoorTotalBtu / outdoorBtu) * 100) : 0;
 
   let status = 'ok';
-  let statusText = 'תקין — בטווח העמסה מומלץ';
+  let statusText = 'אומדן כללי תקין (עד 115%) — יש לאמת בטבלת הצירופים (Combination Table) של היצרן';
   if (ratioPercent > 130) {
     status = 'error';
-    statusText = 'חריגה! מעל 130% מיחידת החוץ — יש להגדיל מעבה או להקטין יחידות פנים';
+    statusText = 'חריגה מאומדן 130% הכללי — בדוק מגבלת העמסה מדויקת במדריך היצרן (לרוב 120%–135%)';
   } else if (ratioPercent > 115) {
     status = 'warning';
-    statusText = 'תקין בעומס גבוה (115%–130%) — בהפעלה בו-זמנית התפוקה תתחלק';
+    statusText = 'אומדן עומס גבוה (115%–130%) — בהפעלה בו-זמנית התפוקה תתחלק; אמת מול מפרט היצרן';
   } else if (indoorTotalBtu === 0) {
     status = 'info';
     statusText = 'הוסף יחידות פנים לחישוב';
@@ -143,9 +143,9 @@ export function calculateElectrical({ watts = 2500, phase = '1', powerFactor = 1
     wire: match.wire,
     note: match.note,
     standards: [
-      'חוק 80%: העומס המתמשך אינו עולה על 80% מזרם המאמ"ת',
-      'חובה פחת (RCD 30mA) לכל מעגל מיזוג חיצוני/אזור לח',
-      'חובה מוליך הארקה תקין לכל יחידה (חוק החשמל תשי"ד)'
+      'אומדן ראשוני לשטח בלבד (מוליך נחושת, עומס מתמשך עד 80% מהמאמ"ת)',
+      'אינו מחליף תכנון חשמלאי מוסמך: יש לשקלל שיטת התקנה, טמפ\' סביבה >30°C וקיבוץ כבלים לפי תקנות החשמל',
+      'חובה פחת (RCD 30mA) והארקה תקינה לכל מעגל מיזוג בהתאם לתקנות החשמל בישראל'
     ]
   };
 }
@@ -159,11 +159,33 @@ export function calculateVoltageDrop({
   wireMm2 = 2.5,
   phase = '1'
 }) {
-  const safeAmps = Math.max(0, Number(amps) || 0);
-  const safeLen = Math.max(0, Number(lengthMeters) || 0);
-  const safeWire = Math.max(0.5, Number(wireMm2) || 2.5);
+  const rawAmps = Number(amps);
+  const rawLen = Number(lengthMeters);
+  const rawWire = Number(wireMm2);
   const isThreePhase = String(phase) === '3';
   const voltage = isThreePhase ? 400 : 230;
+
+  if (
+    !Number.isFinite(rawAmps) || rawAmps <= 0 ||
+    !Number.isFinite(rawLen) || rawLen <= 0 ||
+    !Number.isFinite(rawWire) || rawWire <= 0
+  ) {
+    return {
+      voltage,
+      isThreePhase,
+      invalid: true,
+      dropVolts: null,
+      dropPercent: null,
+      endVoltage: null,
+      recommendedMm2: null,
+      status: 'error',
+      statusText: 'קלט לא תקין — הזן זרם, אורך כבל וחתך חיוביים.'
+    };
+  }
+
+  const safeAmps = rawAmps;
+  const safeLen = rawLen;
+  const safeWire = rawWire;
   const rho = 0.019; // התנגדות סגולית נחושת בעבודה (Ω·mm²/m)
 
   const factor = isThreePhase ? 1.732 : 2;
@@ -189,10 +211,10 @@ export function calculateVoltageDrop({
     }) || wireOptions[wireOptions.length - 1];
 
   let status = 'ok';
-  let statusText = 'תקין — מפל המתח מתחת ל-3% המותר לפי חוק החשמל.';
+  let statusText = 'אומדן תקין — מפל המתח במוליך נחושת (אורך חד-כיווני) מתחת ל-3% המותר. אמת שיטת התקנה וקיבוץ כבלים.';
   if (dropPercent > 3.0) {
     status = 'error';
-    statusText = `חריגה מעל 3%! (${dropPercent}%) — מומלץ לעלות לכבל ${rec.mm2} מ"מ² לפחות.`;
+    statusText = `חריגה מעל 3%! (${dropPercent}%) — מומלץ לעלות לכבל נחושת ${rec.mm2} מ"מ² לפחות ולאמת בתכנון חשמלאי.`;
   } else if (dropPercent > 2.2) {
     status = 'warning';
     statusText = 'קרוב לגבול 3% — שקול עלייה בחתך אם קו המזגן חשוף לחום/תעלה צפופה.';

@@ -1,4 +1,5 @@
-// מנוע גזים, לחצי PT, תת-קירור/סופר-היט, תוספת גז לצנרת ארוכה ובודק רגשי NTC
+// מנוע גזים, לחצי PT (Gauge PSI בגובה פני הים — psig), תת-קירור/סופר-היט, תוספת גז לצנרת ארוכה ובודק רגשי NTC
+// הערה: R407C כולל הפרדת Bubble (ל-Subcooling) ו-Dew (ל-Superheat) עקב Temperature Glide (~5°C).
 
 export const REFRIGERANTS = {
   R32: {
@@ -46,22 +47,32 @@ export const REFRIGERANTS = {
     color: '#f97316',
     safetyClass: 'A1 (לא דליק)',
     oil: 'POE (סינתטי)',
-    chargeRule: 'תערובת עם Glide גבוה (~5°C) — חובה למלא כנוזל בלבד. בדליפה גדולה מרוקנים וממלאים מחדש.',
+    chargeRule: 'תערובת עם Glide (~5–7K) — חובה למלא כנוזל בלבד! Superheat מחושב לפי Dew ו-Subcooling לפי Bubble (מקור ייחוס: Honeywell Genetron 407C, psig).',
+    // Dew point table (psig, sea level 14.7 psi atm — aligned to Honeywell Genetron 407C: 0°C=52, 20°C=113, 40°C=209 psig)
     table: [
-      [-10, 33], [-5, 43], [0, 54], [5, 67], [10, 81],
-      [15, 97], [20, 115], [25, 135], [30, 157], [35, 182],
-      [40, 209], [45, 239], [50, 272], [55, 308], [60, 347]
+      [-10, 33], [-5, 42], [0, 52], [5, 64], [10, 78],
+      [15, 95], [20, 113], [25, 133], [30, 156], [35, 181],
+      [40, 209], [45, 240], [50, 274], [55, 311], [60, 352]
+    ],
+    // Bubble point table (psig, sea level — aligned to Honeywell Genetron 407C: 0°C=68, 20°C=136, 40°C=239, 60°C=387 psig)
+    bubbleTable: [
+      [-10, 45], [-5, 56], [0, 68], [5, 82], [10, 98],
+      [15, 116], [20, 136], [25, 158], [30, 182], [35, 209],
+      [40, 239], [45, 272], [50, 308], [55, 346], [60, 387]
     ]
   }
 };
 
-function getTable(gas) {
-  return (REFRIGERANTS[gas] || REFRIGERANTS.R32).table;
+function getTable(gas, useBubble = false) {
+  const ref = REFRIGERANTS[gas] || REFRIGERANTS.R32;
+  if (useBubble && ref.bubbleTable) return ref.bubbleTable;
+  return ref.table;
 }
 
-export function tempToPsi(gas, tempC) {
-  const table = getTable(gas);
+export function tempToPsi(gas, tempC, useBubble = false) {
+  const table = getTable(gas, useBubble);
   const t = Number(tempC);
+  if (!Number.isFinite(t)) return null;
   if (t <= table[0][0]) return table[0][1];
   if (t >= table[table.length - 1][0]) return table[table.length - 1][1];
 
@@ -76,9 +87,10 @@ export function tempToPsi(gas, tempC) {
   return table[0][1];
 }
 
-export function psiToTemp(gas, psi) {
-  const table = getTable(gas);
+export function psiToTemp(gas, psi, useBubble = false) {
+  const table = getTable(gas, useBubble);
   const p = Number(psi);
+  if (!Number.isFinite(p)) return null;
   if (p <= table[0][1]) return table[0][0];
   if (p >= table[table.length - 1][1]) return table[table.length - 1][0];
 
@@ -144,10 +156,10 @@ export function calculateSuperheatSubcool({
   const lPsi = Number(liquidPsi) || 0;
   const lTemp = Number(liquidTempC);
 
-  const evapSatC = psiToTemp(gas, sPsi);
+  const evapSatC = psiToTemp(gas, sPsi, false); // Dew point for Superheat
   const superheat = Number((sTemp - evapSatC).toFixed(1));
 
-  const condSatC = psiToTemp(gas, lPsi);
+  const condSatC = psiToTemp(gas, lPsi, true); // Bubble point for Subcooling (critical for R407C)
   const subcooling = Number((condSatC - lTemp).toFixed(1));
 
   let shStatus = 'ok';
@@ -210,25 +222,45 @@ export function calculatePipeCharge({
   };
 }
 
+function interpolateRt(rtTable, tempC) {
+  if (tempC <= rtTable[0][0]) return rtTable[0][1];
+  if (tempC >= rtTable[rtTable.length - 1][0]) return rtTable[rtTable.length - 1][1];
+  for (let i = 0; i < rtTable.length - 1; i++) {
+    const [t0, r0] = rtTable[i];
+    const [t1, r1] = rtTable[i + 1];
+    if (tempC >= t0 && tempC <= t1) {
+      const ratio = (tempC - t0) / (t1 - t0);
+      return Number((r0 + ratio * (r1 - r0)).toFixed(2));
+    }
+  }
+  return rtTable[0][1];
+}
+
 export function calculateNtcSensor({
   nominalK = 10,
   measuredKOhm = 8.1,
-  ambientC = 30
+  ambientC = 30,
+  beta = null,
+  rtTable = null
 }) {
   const nom = Number(nominalK) || 10;
   const meas = Number(measuredKOhm);
   const amb = Number(ambientC);
-  const B = nom >= 50 ? 4050 : 3950;
+  const B = Number.isFinite(Number(beta)) && Number(beta) > 1000 ? Number(beta) : (nom >= 50 ? 4050 : 3950);
   const t25 = 298.15;
   const tAmb = amb + 273.15;
+  const hasRt = Array.isArray(rtTable) && rtTable.length >= 2;
 
-  const expectedKOhm = Number((nom * Math.exp(B * (1 / tAmb - 1 / t25))).toFixed(2));
+  const expectedKOhm = hasRt
+    ? interpolateRt(rtTable, amb)
+    : Number((nom * Math.exp(B * (1 / tAmb - 1 / t25))).toFixed(2));
 
-  const refTemps = [-5, 0, 10, 20, 25, 30, 35, 40, 50, 80];
-  const refTable = refTemps.map((t) => ({
-    tempC: t,
-    kOhm: Number((nom * Math.exp(B * (1 / (t + 273.15) - 1 / t25))).toFixed(2))
-  }));
+  const refTable = hasRt
+    ? rtTable.map(([t, r]) => ({ tempC: t, kOhm: r }))
+    : [-5, 0, 10, 20, 25, 30, 35, 40, 50, 80].map((t) => ({
+        tempC: t,
+        kOhm: Number((nom * Math.exp(B * (1 / (t + 273.15) - 1 / t25))).toFixed(2))
+      }));
 
   if (!Number.isFinite(meas) || meas <= 0.05) {
     return {

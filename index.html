@@ -191,11 +191,19 @@
             <span class="badge badge-info">רב-מודד</span>
           </div>
 
-          <label class="field">
-            <span>בחר חברה ודגם מזגן (לצפייה בערכי כל הרגשים):</span>
-            <select id="sensorBrandSelect"></select>
-          </label>
+          <div class="form-grid">
+            <label class="field">
+              <span>בחר חברה ודגם מזגן:</span>
+              <select id="sensorBrandSelect"></select>
+            </label>
+            <label class="field">
+              <span>חיפוש רגש (דגם / מיקום / ערך KΩ):</span>
+              <input id="sensorSearchInput" type="search" placeholder="לדוגמה: פריקה, 200K, Daikin, T2..." />
+            </label>
+          </div>
+          <div id="sensorSourceBanner" class="tip-box" style="margin-bottom:8px"></div>
           <div id="brandSensorTable" style="margin-bottom:12px"></div>
+          <div id="activeSensorProfile" class="saved-note hidden" style="margin-bottom:8px"></div>
 
           <div class="quick-add-wrap">
             <span class="field-label">או בחר ערך נומינלי ידנית (ב-25°C):</span>

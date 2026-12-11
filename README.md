@@ -54,6 +54,11 @@ npm run cap:sync
 
 ## יומן שינויים (Changelog)
 
+### v2.2.0 — 2026-12-11
+- **הקשחת אבטחה ואימות נתונים (`data/backup-validator.js`, `app.js`, `server.mjs`):** אימות סכמת גיבוי JSON לפני טעינה, ניקוי נתוני `localStorage` ישנים בעלייה, אימות חתימת PNG (`iVBORw0KGgo`), חסימת Path Traversal בשרת המקומי, והחזרת שגיאת קלט מפורשת ל־`NaN` במחשבון מפל מתח ובטבלאות PT.
+- **דיוק הנדסי מלא לטבלת R407C (`data/refrigerants.js`):** התאמת כל 15 נקודות Bubble ו־Dew (`-10°C` עד `60°C`) מול טבלת Honeywell Genetron 407C עם בדיקות אוטומטיות ב־`verify.mjs`.
+- **הרחבת מאגר רגשי NTC ל־36 פרופילים (`data/sensors.js`):** שילוב טבלת `USP BY ELECTRA` לפי קידומת מס"ד ופיצול מלא של מותגי השטח בישראל (`Hitachi`, `Toshiba`, `Beko`, `Pilot`, `Relax`, `Hyundai`, `Speed`, `ITT`, `Normandi`, `Belcor`, `Pereg`, `Spectra`, `Amcor FX`), עם מבנה מקור מובנה, אזהרת אימות חלקי בבודק ה־NTC, והגנת דומיינים רשמיים + 11 בדיקות שליליות וחיובית ב־`verify.mjs`.
+
 ### v2.1.0 — 2026-12-11
 - הוספת **טבלת ערכי רגשים (NTC ב-25°C) לפי חברה ודגם** (`data/sensors.js`) לכל 10 החברות (חדר, סוללה פנים, אוויר חוץ, סוללה חוץ, פריקת מדחס) עם טעינה בלחיצה אחת לבודק הרב-מודד.
 - שדרוג עיצוב מלא לרמת **Flagship Pro**: רקע Mesh Gradient יוקרתי, גופן `Heebo` + `JetBrains Mono` לקודי תקלה ושעונים, הילת צבע מותג על הכרטיס הנבחר.

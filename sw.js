@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hvac-field-pro-v9';
+const CACHE_NAME = 'hvac-field-pro-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const ASSETS = [
   './data/error-codes-wave3.js',
   './data/refrigerants.js',
   './data/sensors.js',
+  './data/backup-validator.js',
   './data/calculators.js',
   './manifest.webmanifest',
   './icons/icon.svg'
