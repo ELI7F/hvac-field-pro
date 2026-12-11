@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AC_TYPES, BRAND_CATALOG, CATEGORIES, ERROR_CODES, TROUBLESHOOT_FLOWS } from './data/error-codes.js';
 import { BRAND_LOGOS } from './data/brand-logos.js';
+import { BRAND_SENSORS } from './data/sensors.js';
 import {
   tempToPsi,
   psiToTemp,
@@ -37,6 +38,7 @@ const requiredFiles = [
   'data/error-codes-wave2.js',
   'data/error-codes-wave3.js',
   'data/refrigerants.js',
+  'data/sensors.js',
   'data/calculators.js'
 ];
 for (const file of requiredFiles) {
@@ -126,4 +128,5 @@ assert.equal(capOk.status, 'ok');
 const capLive = calculateCapacitor({ ratedUf: 35, loadAmps: 2.8, capVolts: 285 });
 assert.ok(capLive.actualUf > 31 && capLive.actualUf < 31.5); // 2.8 * 3183.1 / 285 = 31.27
 
-console.log(`ALL CHECKS PASSED: ${ERROR_CODES.length} verified error codes across ${BRAND_CATALOG.length} brands (with SVG logos), Refrigerants/NTC, VoltageDrop/50Hz Capacitor, and PWA assets OK.`);
+assert.ok(BRAND_SENSORS.length >= 12, `Expected >=12 brand sensor profiles, got ${BRAND_SENSORS.length}`);
+console.log(`ALL CHECKS PASSED: ${ERROR_CODES.length} verified error codes across ${BRAND_CATALOG.length} brands (with SVG logos), ${BRAND_SENSORS.length} brand sensor tables, Refrigerants/NTC, VoltageDrop/50Hz Capacitor, and PWA assets OK.`);

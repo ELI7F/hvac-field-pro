@@ -184,14 +184,21 @@
           <div id="pipeChargeResult" class="result-box"></div>
         </div>
 
-        <!-- Smart NTC Sensor Checker -->
+        <!-- Smart NTC Sensor Checker + Per-Brand Sensor Values -->
         <div class="card">
           <div class="card-header">
-            <h2>🌡️ בודק רגשים חכם (NTC KΩ ↔ °C)</h2>
+            <h2>🌡️ בודק רגשים חכם (NTC) לפי חברה ודגם</h2>
             <span class="badge badge-info">רב-מודד</span>
           </div>
+
+          <label class="field">
+            <span>בחר חברה ודגם מזגן (לצפייה בערכי כל הרגשים):</span>
+            <select id="sensorBrandSelect"></select>
+          </label>
+          <div id="brandSensorTable" style="margin-bottom:12px"></div>
+
           <div class="quick-add-wrap">
-            <span class="field-label">ערך נומינלי של הרגש (ב-25°C):</span>
+            <span class="field-label">או בחר ערך נומינלי ידנית (ב-25°C):</span>
             <div id="ntcNominalRow" class="quick-add-row">
               <button type="button" class="btn-chip ntc-btn" data-ntc="5">5 KΩ</button>
               <button type="button" class="btn-chip ntc-btn active" data-ntc="10">10 KΩ</button>

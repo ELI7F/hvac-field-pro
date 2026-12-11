@@ -1,5 +1,6 @@
 import { AC_TYPES, BRAND_CATALOG, ERROR_CODES, TROUBLESHOOT_FLOWS } from './data/error-codes.js';
 import { BRAND_LOGOS } from './data/brand-logos.js';
+import { BRAND_SENSORS } from './data/sensors.js';
 import {
   calculateOperatingPressures,
   calculateSuperheatSubcool,
@@ -706,6 +707,51 @@ function initGasTab() {
   ['ntcMeasured', 'ntcAmbient'].forEach((id) => {
     document.getElementById(id).addEventListener('input', updateNtc);
   });
+
+  // Per-Brand Sensor Reference Table (one-tap load into NTC tester)
+  const sensorSel = document.getElementById('sensorBrandSelect');
+  const sensorTableWrap = document.getElementById('brandSensorTable');
+  sensorSel.innerHTML = BRAND_SENSORS.map(
+    (b) => `<option value="${b.id}">${escapeHTML(b.title)} — ${escapeHTML(b.models)}</option>`
+  ).join('');
+
+  const renderBrandSensors = () => {
+    const entry = BRAND_SENSORS.find((b) => b.id === sensorSel.value) || BRAND_SENSORS[0];
+    sensorTableWrap.innerHTML = `
+      <table class="mini-table">
+        <thead>
+          <tr><th>מיקום הרגש</th><th>ערך ב-25°C</th><th>הערת שטח</th><th>בדוק</th></tr>
+        </thead>
+        <tbody>
+          ${entry.sensors
+            .map(
+              (s) => `
+            <tr>
+              <td style="text-align:right;font-weight:700">${escapeHTML(s.role)}</td>
+              <td dir="ltr" style="font-weight:800;color:var(--accent)">${s.kOhm} KΩ</td>
+              <td style="text-align:right;font-size:0.76rem;color:var(--text-muted)">${escapeHTML(s.note)}</td>
+              <td><button type="button" class="btn-chip" data-pick-sensor="${s.kOhm}">בדוק</button></td>
+            </tr>`
+            )
+            .join('')}
+        </tbody>
+      </table>`;
+
+    sensorTableWrap.querySelectorAll('[data-pick-sensor]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        hapticTap();
+        const k = Number(btn.dataset.pickSensor);
+        state.ntcNominal = k;
+        document.querySelectorAll('[data-ntc]').forEach((b) => b.classList.toggle('active', Number(b.dataset.ntc) === k));
+        document.getElementById('ntcMeasured').value = String(k);
+        updateNtc();
+        showToast(`נטען רגש ${k}KΩ לבודק`);
+      });
+    });
+  };
+
+  sensorSel.addEventListener('change', renderBrandSensors);
+  renderBrandSensors();
 
   updateGasTab();
   updateNtc();

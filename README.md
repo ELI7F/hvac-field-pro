@@ -55,6 +55,7 @@ npm run cap:sync
 ## יומן שינויים (Changelog)
 
 ### v2.1.0 — 2026-12-11
+- הוספת **טבלת ערכי רגשים (NTC ב-25°C) לפי חברה ודגם** (`data/sensors.js`) לכל 10 החברות (חדר, סוללה פנים, אוויר חוץ, סוללה חוץ, פריקת מדחס) עם טעינה בלחיצה אחת לבודק הרב-מודד.
 - שדרוג עיצוב מלא לרמת **Flagship Pro**: רקע Mesh Gradient יוקרתי, גופן `Heebo` + `JetBrains Mono` לקודי תקלה ושעונים, הילת צבע מותג על הכרטיס הנבחר.
 - **לוגואים וקטוריים מדויקים לכל 10 החברות** (`data/brand-logos.js`): `TADIRAN`, `ELECTRA`, `TORNADO`, `LG`, `SAMSUNG`, `DAIKIN`, `MITSUBISHI ELECTRIC`, `FUJITSU` (עם סמל ∞), `TCL / FAMILY`, ו-`AMCOR`.
 - החלפת האימוג'ים בבר העליון ובניווט התחתון באייקוני SVG וקטוריים חדים בסגנון Android Material 3.
