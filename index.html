@@ -24,7 +24,7 @@
         <img src="./icons/icon.svg" alt="HVAC Pro" class="brand-logo" width="38" height="38" />
         <div>
           <h1 class="brand-title">HVAC Field Pro</h1>
-          <p class="brand-subtitle">v2.1 · מהדורת אנדרואיד לשטח</p>
+          <p class="brand-subtitle">v2.3 · מהדורת אנדרואיד לשטח</p>
         </div>
       </div>
       <div class="header-actions">
@@ -96,6 +96,78 @@
 
         <!-- Error Codes Cards -->
         <div id="errorList" class="card-grid" aria-live="polite"></div>
+      </section>
+
+      <!-- ==================== TAB 2: NTC SENSORS BY BRAND, TYPE & MODEL ==================== -->
+      <section id="tab-sensors" class="tab-panel" role="tabpanel" aria-labelledby="nav-sensors">
+        <div class="search-sticky">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              id="sensorSearchInput"
+              type="search"
+              placeholder="חפש חברה, דגם, קידומת מס&quot;ד (36, 3A, MSZ) או סוג רגש..."
+              autocomplete="off"
+              aria-label="חיפוש רגש לפי חברה ודגם"
+            />
+            <button id="clearSensorSearchBtn" type="button" class="clear-btn hidden" aria-label="נקה חיפוש רגשים">✕</button>
+          </div>
+
+          <div class="selector-panel">
+            <div class="selector-row">
+              <span class="selector-label">1. בחר חברה:</span>
+              <div id="sensorBrandFilters" class="brand-grid-scroll" role="group" aria-label="בחירת חברה לרגשים"></div>
+            </div>
+            <div id="sensorTypeRow" class="selector-row">
+              <span class="selector-label">2. סוג מזגן:</span>
+              <div id="sensorTypeFilters" class="chip-row" role="group" aria-label="בחירת סוג מזגן לרגשים"></div>
+            </div>
+            <div id="sensorModelRow" class="selector-row">
+              <span class="selector-label">3. דגם / קידומת מס"ד:</span>
+              <div id="sensorModelFilters" class="chip-row" role="group" aria-label="בחירת דגם לרגשים"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>🌡️ ערכי רגשים למזגן שנבחר (25°C)</h2>
+            <span class="badge badge-info">לפי תפקיד הרגש</span>
+          </div>
+          <div id="sensorSourceBanner" class="tip-box" style="margin-bottom:10px"></div>
+          <div id="brandSensorTable"></div>
+        </div>
+
+        <!-- Smart NTC Multimeter Tester -->
+        <div id="ntcTesterCard" class="card">
+          <div class="card-header">
+            <h2>📟 בודק רגשים חכם (רב-מודד NTC)</h2>
+            <span class="badge badge-info">KΩ ↔ °C</span>
+          </div>
+          <div id="activeSensorProfile" class="saved-note hidden" style="margin-bottom:8px"></div>
+          <div class="quick-add-wrap">
+            <span class="field-label">או בחר ערך נומינלי ידנית (ב-25°C):</span>
+            <div id="ntcNominalRow" class="quick-add-row">
+              <button type="button" class="btn-chip ntc-btn" data-ntc="5">5 KΩ</button>
+              <button type="button" class="btn-chip ntc-btn active" data-ntc="10">10 KΩ</button>
+              <button type="button" class="btn-chip ntc-btn" data-ntc="15">15 KΩ</button>
+              <button type="button" class="btn-chip ntc-btn" data-ntc="20">20 KΩ</button>
+              <button type="button" class="btn-chip ntc-btn" data-ntc="50">50 KΩ</button>
+              <button type="button" class="btn-chip ntc-btn" data-ntc="200">200 KΩ</button>
+            </div>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>קריאה ברב-מודד (KΩ)</span>
+              <input id="ntcMeasured" type="number" step="0.1" min="0" value="8.1" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>טמפ' משוערת של החיישן (°C)</span>
+              <input id="ntcAmbient" type="number" step="1" value="30" inputmode="decimal" />
+            </label>
+          </div>
+          <div id="ntcResult" class="result-box"></div>
+        </div>
       </section>
 
       <!-- ==================== TAB 2: GAS, PRESSURES & NTC ==================== -->
@@ -182,51 +254,6 @@
             </label>
           </div>
           <div id="pipeChargeResult" class="result-box"></div>
-        </div>
-
-        <!-- Smart NTC Sensor Checker + Per-Brand Sensor Values -->
-        <div class="card">
-          <div class="card-header">
-            <h2>🌡️ בודק רגשים חכם (NTC) לפי חברה ודגם</h2>
-            <span class="badge badge-info">רב-מודד</span>
-          </div>
-
-          <div class="form-grid">
-            <label class="field">
-              <span>בחר חברה ודגם מזגן:</span>
-              <select id="sensorBrandSelect"></select>
-            </label>
-            <label class="field">
-              <span>חיפוש רגש (דגם / מיקום / ערך KΩ):</span>
-              <input id="sensorSearchInput" type="search" placeholder="לדוגמה: פריקה, 200K, Daikin, T2..." />
-            </label>
-          </div>
-          <div id="sensorSourceBanner" class="tip-box" style="margin-bottom:8px"></div>
-          <div id="brandSensorTable" style="margin-bottom:12px"></div>
-          <div id="activeSensorProfile" class="saved-note hidden" style="margin-bottom:8px"></div>
-
-          <div class="quick-add-wrap">
-            <span class="field-label">או בחר ערך נומינלי ידנית (ב-25°C):</span>
-            <div id="ntcNominalRow" class="quick-add-row">
-              <button type="button" class="btn-chip ntc-btn" data-ntc="5">5 KΩ</button>
-              <button type="button" class="btn-chip ntc-btn active" data-ntc="10">10 KΩ</button>
-              <button type="button" class="btn-chip ntc-btn" data-ntc="15">15 KΩ</button>
-              <button type="button" class="btn-chip ntc-btn" data-ntc="20">20 KΩ</button>
-              <button type="button" class="btn-chip ntc-btn" data-ntc="50">50 KΩ</button>
-              <button type="button" class="btn-chip ntc-btn" data-ntc="200">200 KΩ</button>
-            </div>
-          </div>
-          <div class="form-grid">
-            <label class="field">
-              <span>קריאה ברב-מודד (KΩ)</span>
-              <input id="ntcMeasured" type="number" step="0.1" min="0" value="8.1" inputmode="decimal" />
-            </label>
-            <label class="field">
-              <span>טמפ' משוערת של החיישן (°C)</span>
-              <input id="ntcAmbient" type="number" step="1" value="30" inputmode="decimal" />
-            </label>
-          </div>
-          <div id="ntcResult" class="result-box"></div>
         </div>
       </section>
 
@@ -575,11 +602,17 @@
         </span>
         <span>תקלות</span>
       </button>
+      <button id="nav-sensors" type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="tab-sensors">
+        <span class="nav-pill">
+          <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>
+        </span>
+        <span>רגשים</span>
+      </button>
       <button id="nav-gas" type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="tab-gas">
         <span class="nav-pill">
           <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 12l6-6"/><circle cx="12" cy="12" r="2.2"/><path d="M19 3l2 2"/></svg>
         </span>
-        <span>גז ורגשים</span>
+        <span>גז ולחץ</span>
       </button>
       <button id="nav-btu" type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="tab-btu">
         <span class="nav-pill">

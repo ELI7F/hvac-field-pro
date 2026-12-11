@@ -724,12 +724,65 @@ function initGasTab() {
     document.getElementById(id).addEventListener('change', updatePipeCharge);
   });
 
+  updateGasTab();
+}
+
+// ================= TAB 2: DEDICATED NTC SENSORS (BRAND -> TYPE -> MODEL) =================
+const SENSOR_BRAND_LABELS = {
+  electra: 'אלקטרה',
+  tadiran: 'תדיראן',
+  family: 'פמילי',
+  amcor: 'אמקור',
+  lg: 'LG',
+  samsung: 'Samsung',
+  daikin: 'Daikin',
+  mitsubishi: 'Mitsubishi',
+  fujitsu: 'Fujitsu',
+  gree: 'Gree',
+  midea: 'Midea',
+  haier: 'Haier',
+  hitachi: 'Hitachi',
+  toshiba: 'Toshiba',
+  beko: 'Beko',
+  pilot: 'Pilot',
+  relax: 'Relax',
+  hyundai: 'Hyundai',
+  speed: 'Speed',
+  itt: 'ITT',
+  normandi: 'Normandi',
+  belcor: 'בלקור',
+  pereg: 'פרג',
+  spectra: 'Spectra'
+};
+
+function initSensorsTab() {
+  const brandWrap = document.getElementById('sensorBrandFilters');
+  const typeWrap = document.getElementById('sensorTypeFilters');
+  const modelWrap = document.getElementById('sensorModelFilters');
+  const sensorSearch = document.getElementById('sensorSearchInput');
+  const clearBtn = document.getElementById('clearSensorSearchBtn');
+  const sensorBanner = document.getElementById('sensorSourceBanner');
+  const sensorTableWrap = document.getElementById('brandSensorTable');
+  const ntcCard = document.getElementById('ntcTesterCard');
+
+  const brandIds = [...new Set(BRAND_SENSORS.map((p) => p.brand))];
+  let selectedBrand = brandIds[0] || 'electra';
+  let selectedUnitType = '';
+  let selectedProfileId = '';
+
+  const verifBadge = (lvl) => {
+    if (lvl === 'verified') return '<span class="tag tag-verified">✓ מאומת</span>';
+    if (lvl === 'partially_verified') return '<span class="tag tag-custom">⚠️ חלקי</span>';
+    return '<span class="tag" style="color:var(--danger)">❓ לא מאומת</span>';
+  };
+
   document.querySelectorAll('[data-ntc]').forEach((btn) => {
     btn.addEventListener('click', () => {
       hapticTap();
       state.ntcNominal = Number(btn.dataset.ntc);
       state.ntcBeta = null;
       state.ntcRtTable = null;
+      state.ntcVerification = null;
       state.ntcProfileLabel = '';
       document.querySelectorAll('[data-ntc]').forEach((b) => b.classList.toggle('active', b === btn));
       updateNtc();
@@ -740,43 +793,106 @@ function initGasTab() {
     document.getElementById(id).addEventListener('input', updateNtc);
   });
 
-  // Per-Brand Sensor Reference Table (search + verification badges + full profile load)
-  const sensorSel = document.getElementById('sensorBrandSelect');
-  const sensorSearch = document.getElementById('sensorSearchInput');
-  const sensorBanner = document.getElementById('sensorSourceBanner');
-  const sensorTableWrap = document.getElementById('brandSensorTable');
-
-  const verifBadge = (lvl) => {
-    if (lvl === 'verified') return '<span class="tag tag-verified">✓ מאומת</span>';
-    if (lvl === 'partially_verified') return '<span class="tag tag-custom">⚠️ חלקי</span>';
-    return '<span class="tag" style="color:var(--danger)">❓ לא מאומת</span>';
-  };
-
-  sensorSel.innerHTML = BRAND_SENSORS.map(
-    (b) => `<option value="${b.id}">${escapeHTML(b.title)} — ${escapeHTML(b.models)}</option>`
-  ).join('');
-
-  const renderBrandSensors = () => {
+  const renderSensorSelectorsAndTable = () => {
     const q = (sensorSearch?.value || '').trim().toLowerCase();
+    if (clearBtn) clearBtn.classList.toggle('hidden', !q);
+
+    // 1. Render Brand Cards
+    brandWrap.innerHTML = brandIds
+      .map((bId) => {
+        const label = SENSOR_BRAND_LABELS[bId] || bId;
+        const count = BRAND_SENSORS.filter((p) => p.brand === bId).length;
+        const logoSvg = BRAND_LOGOS[bId] || `<span style="font-weight:900;font-size:0.88rem;letter-spacing:0.3px">${escapeHTML(label)}</span>`;
+        const isActive = !q && selectedBrand === bId;
+        return `
+          <button type="button" class="brand-card ${isActive ? 'active' : ''}" data-sbrand="${bId}">
+            <div class="brand-card-logo">${logoSvg}</div>
+            <div class="brand-card-name">${escapeHTML(label)}</div>
+            <div class="brand-card-count">${count} ${count === 1 ? 'דגם' : 'דגמים'}</div>
+          </button>`;
+      })
+      .join('');
+
+    brandWrap.querySelectorAll('[data-sbrand]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        hapticTap();
+        if (sensorSearch) sensorSearch.value = '';
+        selectedBrand = btn.dataset.sbrand;
+        selectedUnitType = '';
+        selectedProfileId = '';
+        renderSensorSelectorsAndTable();
+      });
+    });
+
+    // 2. Filter by Brand -> Unit Type -> Model
+    const brandProfiles = BRAND_SENSORS.filter((p) => p.brand === selectedBrand);
+    const unitTypes = [...new Set(brandProfiles.map((p) => p.unitType))];
+    if (!unitTypes.includes(selectedUnitType)) selectedUnitType = unitTypes[0] || '';
+
+    typeWrap.innerHTML = unitTypes
+      .map(
+        (ut) => `
+        <button type="button" class="filter-chip ${!q && selectedUnitType === ut ? 'active' : ''}" data-sut="${escapeHTML(ut)}">
+          ${escapeHTML(ut)}
+        </button>`
+      )
+      .join('');
+
+    typeWrap.querySelectorAll('[data-sut]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        hapticTap();
+        if (sensorSearch) sensorSearch.value = '';
+        selectedUnitType = btn.dataset.sut;
+        selectedProfileId = '';
+        renderSensorSelectorsAndTable();
+      });
+    });
+
+    const typeProfiles = brandProfiles.filter((p) => p.unitType === selectedUnitType);
+    if (!typeProfiles.some((p) => p.id === selectedProfileId)) {
+      selectedProfileId = typeProfiles[0]?.id || '';
+    }
+
+    modelWrap.innerHTML = typeProfiles
+      .map((p) => {
+        const chipLabel = p.modelNumber ? `${p.modelNumber}` : p.title;
+        return `
+          <button type="button" class="filter-chip ${!q && selectedProfileId === p.id ? 'active' : ''}" data-smodel="${p.id}">
+            ${escapeHTML(chipLabel)}
+          </button>`;
+      })
+      .join('');
+
+    modelWrap.querySelectorAll('[data-smodel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        hapticTap();
+        if (sensorSearch) sensorSearch.value = '';
+        selectedProfileId = btn.dataset.smodel;
+        renderSensorSelectorsAndTable();
+      });
+    });
+
+    // 3. Render Sensor Table (Search mode OR Selected Brand+Type+Model)
     let rows = [];
     if (q) {
-      sensorBanner.innerHTML = `🔎 <strong>תוצאות חיפוש רגשים עבור "${escapeHTML(q)}"</strong> בכל ${BRAND_SENSORS.length} הפרופילים (אמת תמיד מול ספר השירות של הדגם):`;
+      sensorBanner.innerHTML = `🔎 <strong>תוצאות חיפוש רגשים עבור "${escapeHTML(q)}"</strong> בכל ${BRAND_SENSORS.length} הפרופילים:`;
       BRAND_SENSORS.forEach((b) => {
         b.sensors.forEach((s) => {
-          const hay = `${b.brand} ${b.oem} ${b.modelNumber || ''} ${b.title} ${b.models} ${b.unitType} ${s.role} ${s.connector} ${s.kOhm}k ${s.note}`.toLowerCase();
+          const bLabel = SENSOR_BRAND_LABELS[b.brand] || b.brand;
+          const hay = `${bLabel} ${b.brand} ${b.oem} ${b.modelNumber || ''} ${b.title} ${b.models} ${b.unitType} ${s.role} ${s.connector} ${s.kOhm}k ${s.note}`.toLowerCase();
           if (hay.includes(q)) rows.push({ profile: b, sensor: s });
         });
       });
     } else {
-      const entry = BRAND_SENSORS.find((b) => b.id === sensorSel.value) || BRAND_SENSORS[0];
+      const entry = BRAND_SENSORS.find((b) => b.id === selectedProfileId) || typeProfiles[0] || BRAND_SENSORS[0];
       const srcTitle = typeof entry.source === 'object' ? entry.source.title : entry.source;
       const srcPage = typeof entry.source === 'object' && entry.source.page ? ` · ${entry.source.page}` : '';
       sensorBanner.innerHTML = `
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-          <strong>${escapeHTML(entry.title)}</strong> (${escapeHTML(entry.unitType)}) ${verifBadge(entry.verificationLevel)}
+          <strong>${escapeHTML(entry.title)}</strong> · <span>${escapeHTML(entry.unitType)}</span> ${verifBadge(entry.verificationLevel)}
         </div>
-        ${entry.modelNumber ? `<div style="font-size:0.78rem;margin-top:2px">דגם / מס"ד: <strong dir="ltr">${escapeHTML(entry.modelNumber)}</strong></div>` : ''}
-        <div style="font-size:0.76rem;margin-top:3px">מקור: ${escapeHTML(srcTitle)}${escapeHTML(srcPage)}</div>`;
+        ${entry.modelNumber ? `<div style="font-size:0.8rem;margin-top:3px">דגם / קידומת מס"ד: <strong dir="ltr">${escapeHTML(entry.modelNumber)}</strong></div>` : ''}
+        <div style="font-size:0.75rem;margin-top:3px;color:var(--text-muted)">מקור: ${escapeHTML(srcTitle)}${escapeHTML(srcPage)}</div>`;
       rows = entry.sensors.map((s) => ({ profile: entry, sensor: s }));
     }
 
@@ -788,7 +904,12 @@ function initGasTab() {
     sensorTableWrap.innerHTML = `
       <table class="mini-table">
         <thead>
-          <tr><th>מיקום ומחבר</th><th>ערך (25°C)</th><th>אימות / הערה</th><th>טען</th></tr>
+          <tr>
+            <th>סוג הרגש (למה משמש)</th>
+            <th>ערך ב־25°C</th>
+            <th>מחבר / הערה</th>
+            <th>בדוק</th>
+          </tr>
         </thead>
         <tbody>
           ${rows
@@ -797,11 +918,17 @@ function initGasTab() {
             <tr>
               <td style="text-align:right">
                 <strong>${escapeHTML(sensor.role)}</strong>
-                <div style="font-size:0.73rem;color:var(--text-muted)">${q ? escapeHTML(profile.title) + ' · ' : ''}${escapeHTML(sensor.connector || '')}</div>
+                ${q ? `<div style="font-size:0.73rem;color:var(--accent)">${escapeHTML(profile.title)} (${escapeHTML(profile.unitType)})</div>` : ''}
               </td>
-              <td dir="ltr" style="font-weight:800;color:var(--accent)">${sensor.kOhm} KΩ<div style="font-size:0.68rem;color:var(--text-muted)">β=${sensor.beta}</div></td>
-              <td style="text-align:right;font-size:0.75rem">${verifBadge(sensor.verification)} ${escapeHTML(sensor.note)}</td>
-              <td><button type="button" class="btn-chip" data-pick-idx="${idx}">טען</button></td>
+              <td dir="ltr" style="font-weight:800;font-size:0.95rem;color:var(--accent)">
+                ${sensor.kOhm} KΩ
+                <div style="font-size:0.68rem;color:var(--text-muted)">β=${sensor.beta}</div>
+              </td>
+              <td style="text-align:right;font-size:0.76rem">
+                <div>${verifBadge(sensor.verification)} ${escapeHTML(sensor.connector || '')}</div>
+                <div style="color:var(--text-muted);margin-top:2px">${escapeHTML(sensor.note || '')}</div>
+              </td>
+              <td><button type="button" class="btn-chip" data-pick-idx="${idx}">בדוק</button></td>
             </tr>`
             )
             .join('')}
@@ -822,19 +949,21 @@ function initGasTab() {
         document.querySelectorAll('[data-ntc]').forEach((b) => b.classList.toggle('active', Number(b.dataset.ntc) === sensor.kOhm));
         document.getElementById('ntcMeasured').value = String(sensor.kOhm);
         updateNtc();
-        showToast(`נטען פרופיל ${sensor.role} (${sensor.kOhm}KΩ, β=${sensor.beta})`);
+        showToast(`נטען לבודק: ${sensor.role} (${sensor.kOhm}KΩ)`);
+        if (ntcCard) ntcCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
     });
   };
 
-  sensorSel.addEventListener('change', () => {
-    if (sensorSearch) sensorSearch.value = '';
-    renderBrandSensors();
-  });
-  if (sensorSearch) sensorSearch.addEventListener('input', renderBrandSensors);
-  renderBrandSensors();
+  if (sensorSearch) sensorSearch.addEventListener('input', renderSensorSelectorsAndTable);
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      if (sensorSearch) sensorSearch.value = '';
+      renderSensorSelectorsAndTable();
+    });
+  }
 
-  updateGasTab();
+  renderSensorSelectorsAndTable();
   updateNtc();
 }
 
@@ -1453,6 +1582,7 @@ function initReportTab() {
 initPWA();
 initTabs();
 initErrorTab();
+initSensorsTab();
 initGasTab();
 initBtuTab();
 initElectricalTab();
