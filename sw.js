@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hvac-field-pro-v6';
+const CACHE_NAME = 'hvac-field-pro-v7';
 const ASSETS = [
   './',
   './index.html',

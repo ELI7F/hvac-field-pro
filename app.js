@@ -95,7 +95,12 @@ function applyTheme(theme) {
   localStorage.setItem(STORAGE_KEYS.THEME, theme);
   const btn = document.getElementById('themeToggleBtn');
   const meta = document.getElementById('themeMeta');
-  if (btn) btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+  if (btn) {
+    btn.innerHTML =
+      theme === 'dark'
+        ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+        : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  }
   if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b1120' : '#f1f5f9');
 }
 
@@ -195,7 +200,7 @@ function renderFilters() {
         <button type="button"
           class="brand-card-btn ${active}"
           data-brand="${b.id}"
-          style="--brand-color:${logo.color}; --brand-bg:${logo.accentBg}">
+          style="--brand-color:${logo.color}; --brand-bg:${logo.accentBg}; --brand-glow:${logo.glow || 'rgba(56,189,248,0.35)'}">
           <span class="brand-card-logo">${logo.svg}</span>
           <span class="brand-card-name">${escapeHTML(b.name)}</span>
           <span class="brand-card-count">${count} קודים</span>

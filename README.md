@@ -54,6 +54,11 @@ npm run cap:sync
 
 ## יומן שינויים (Changelog)
 
+### v2.1.0 — 2026-12-11
+- שדרוג עיצוב מלא לרמת **Flagship Pro**: רקע Mesh Gradient יוקרתי, גופן `Heebo` + `JetBrains Mono` לקודי תקלה ושעונים, הילת צבע מותג על הכרטיס הנבחר.
+- **לוגואים וקטוריים מדויקים לכל 10 החברות** (`data/brand-logos.js`): `TADIRAN`, `ELECTRA`, `TORNADO`, `LG`, `SAMSUNG`, `DAIKIN`, `MITSUBISHI ELECTRIC`, `FUJITSU` (עם סמל ∞), `TCL / FAMILY`, ו-`AMCOR`.
+- החלפת האימוג'ים בבר העליון ובניווט התחתון באייקוני SVG וקטוריים חדים בסגנון Android Material 3.
+
 ### v2.0.0 — 2026-12-11
 - אריזה כאפליקציית אנדרואיד מלאה עם **Capacitor v6** ובניית **`dist/HVAC-Field-Pro.apk`** + פריסה קבועה ב-**GitHub Pages** (`https://eli7f.github.io/hvac-field-pro/`).
 - הרחבה ל-**244 קודי תקלה מאומתים** ב-**10 מותגים**: נוספו **Fujitsu General** (14), **פמילי / TCL** (19), ו-**אמקור** (10), לצד סמלי SVG מעוצבים לכל מותג (`data/brand-logos.js`).

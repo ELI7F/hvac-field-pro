@@ -68,11 +68,11 @@ jobs:
         with:
           name: HVAC-Field-Pro-APK
           path: dist/HVAC-Field-Pro.apk
-      - name: Publish APK to GitHub Release v2.0.0
+      - name: Publish APK to GitHub Release v2.1.0
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.0
-          name: HVAC Field Pro v2.0.0 (Android APK)
+          tag_name: v2.1.0
+          name: HVAC Field Pro v2.1.0 (Flagship UI + Authentic Brand Logos)
           body: |
             גרסה v2.0.0 של HVAC Field Pro לאנדרואיד:
             - 244 קודי תקלה מאומתים ב-10 מותגים עם סמלים וקטוריים
