@@ -1,0 +1,20 @@
+{
+  "name": "HVAC Field Pro — כלי עזר לטכנאי מיזוג וחשמל",
+  "short_name": "HVAC Pro",
+  "description": "מילון קודי שגיאה למזגנים, מחשבון BTU ו-Multi-Split, מחשבון חשמל וכבלים, ודוח עבודה ל-WhatsApp — עובד גם אופליין בשטח.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "orientation": "portrait-primary",
+  "lang": "he",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "name": "hvac-field-pro",
+  "version": "2.0.0",
+  "description": "HVAC Field Pro — אפליקציית שטח לטכנאי מיזוג אוויר וחשמל (Android + PWA)",
+  "type": "module",
+  "scripts": {
+    "test": "node verify.mjs",
+    "serve": "node server.mjs 8788",
+    "sync:www": "node scripts/sync-www.mjs",
+    "cap:sync": "node scripts/sync-www.mjs && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0"
+  }
+}

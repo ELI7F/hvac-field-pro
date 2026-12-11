@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" id="themeMeta" />
+  <meta name="description" content="HVAC Field Pro v2.0 — אפליקציית שטח לטכנאי מיזוג אוויר וחשמל: 244 קודי תקלה מאומתים ב-10 מותגים, שעוני לחץ דיגיטליים, בודק רגשים וקבלים, וחתימת לקוח." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon.svg" />
+  <title>HVAC Field Pro — ארגז כלים לשטח</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Android Pro Top App Bar -->
+    <header class="app-header no-print">
+      <div class="header-brand">
+        <img src="./icons/icon.svg" alt="HVAC Pro" class="brand-logo" width="38" height="38" />
+        <div>
+          <h1 class="brand-title">HVAC Field Pro</h1>
+          <p class="brand-subtitle">v2.0 · מהדורת אנדרואיד לשטח</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="themeToggleBtn" type="button" class="icon-pill-btn" title="החלף מצב יום / לילה" aria-label="החלף ערכת נושא">
+          ☀️
+        </button>
+        <button id="backupModalBtn" type="button" class="icon-pill-btn" title="גיבוי ושחזור נתונים" aria-label="גיבוי ושחזור">
+          💾
+        </button>
+        <span id="offlineBadge" class="status-pill status-online" title="סטטוס חיבור">● מחובר</span>
+        <button id="installBtn" type="button" class="btn-install hidden" aria-label="התקן אפליקציה">
+          התקן
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="app-main">
+      <!-- ==================== TAB 1: ERROR CODES ==================== -->
+      <section id="tab-errors" class="tab-panel active" role="tabpanel" aria-labelledby="nav-errors">
+        <div class="search-sticky">
+          <div class="search-box">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input
+              id="errorSearch"
+              type="search"
+              placeholder="חפש קוד (E6, CH21, E464, EA1, EC) או תקלה..."
+              autocomplete="off"
+              aria-label="חיפוש קוד תקלה"
+            />
+            <button id="clearSearchBtn" type="button" class="clear-btn hidden" aria-label="נקה חיפוש">✕</button>
+          </div>
+
+          <!-- Visual Brand Cards -->
+          <div class="selector-panel">
+            <div class="selector-row">
+              <span class="selector-label">1. בחר מותג:</span>
+              <div id="brandFilters" class="brand-grid-scroll" role="group" aria-label="בחירת מותג"></div>
+            </div>
+            <div id="oemRow" class="selector-row">
+              <span class="selector-label">2. יצרן מקור (OEM):</span>
+              <div id="oemFilters" class="chip-row" role="group" aria-label="בחירת יצרן מקור OEM"></div>
+            </div>
+            <div id="acTypeRow" class="selector-row">
+              <span class="selector-label">3. סוג מזגן:</span>
+              <div id="acTypeFilters" class="chip-row" role="group" aria-label="בחירת סוג מזגן"></div>
+            </div>
+          </div>
+
+          <div id="oemIdentifyBanner" class="oem-banner hidden"></div>
+        </div>
+
+        <div class="section-meta">
+          <span id="errorCount" class="meta-count">טוען קודי תקלה...</span>
+          <div class="meta-actions">
+            <button id="openCustomCodeBtn" type="button" class="btn-ghost-sm">➕ הוסף קוד</button>
+            <button id="toggleFlowBtn" type="button" class="btn-ghost-sm">🧭 אבחון מהיר</button>
+          </div>
+        </div>
+
+        <!-- Quick Troubleshoot Accordion -->
+        <div id="troubleshootPanel" class="troubleshoot-panel hidden">
+          <div class="panel-header-inline">
+            <h2>🧭 תרשים אבחון מהיר בשטח</h2>
+            <button id="closeFlowBtn" type="button" class="btn-icon" aria-label="סגור">✕</button>
+          </div>
+          <div id="troubleshootList" class="flow-list"></div>
+        </div>
+
+        <!-- Error Codes Cards -->
+        <div id="errorList" class="card-grid" aria-live="polite"></div>
+      </section>
+
+      <!-- ==================== TAB 2: GAS, PRESSURES & NTC ==================== -->
+      <section id="tab-gas" class="tab-panel" role="tabpanel" aria-labelledby="nav-gas">
+        <!-- Digital Manifold Card -->
+        <div class="card">
+          <div class="card-header">
+            <h2>🌡️ שעוני לחץ דיגיטליים וגז (PT)</h2>
+            <span id="gasClassBadge" class="badge badge-info">R32 · A2L</span>
+          </div>
+
+          <div id="gasSelectorRow" class="chip-row" role="group" aria-label="בחירת סוג גז">
+            <button type="button" class="filter-chip gas-chip active" data-gas="R32">R32</button>
+            <button type="button" class="filter-chip gas-chip" data-gas="R410A">R410A</button>
+            <button type="button" class="filter-chip gas-chip" data-gas="R22">R22</button>
+            <button type="button" class="filter-chip gas-chip" data-gas="R407C">R407C</button>
+          </div>
+
+          <div class="mode-temp-bar">
+            <div class="phase-switch" style="margin-bottom:0">
+              <button type="button" class="mode-btn active" data-gas-mode="cool">❄️ קירור</button>
+              <button type="button" class="mode-btn" data-gas-mode="heat">🔥 חימום</button>
+            </div>
+            <label class="field" style="margin-bottom:0">
+              <span>טמפרטורת סביבה בחוץ (°C): <strong id="gasAmbientLabel" dir="ltr">32°C</strong></span>
+              <input id="gasAmbientRange" type="range" min="5" max="48" step="1" value="32" />
+            </label>
+          </div>
+
+          <!-- Dual Digital Gauges -->
+          <div id="manifoldGauges" class="gauges-grid"></div>
+          <div id="gasMetaNote" class="tip-box" style="margin-top:10px"></div>
+        </div>
+
+        <!-- Superheat & Subcooling Diagnostic -->
+        <div class="card">
+          <div class="card-header">
+            <h2>📊 מחשבון Superheat &amp; Subcooling</h2>
+            <span class="badge badge-warning">אבחון טעינה</span>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>לחץ יניקה בשעון (LP PSI)</span>
+              <input id="shSuctionPsi" type="number" value="130" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>טמפ' צינור יניקה עבה (°C)</span>
+              <input id="shSuctionTemp" type="number" value="12" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>לחץ דחיסה/נוזל (HP PSI)</span>
+              <input id="scLiquidPsi" type="number" value="330" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>טמפ' צינור נוזל דק (°C)</span>
+              <input id="scLiquidTemp" type="number" value="38" inputmode="decimal" />
+            </label>
+          </div>
+          <div id="shResult" class="result-box"></div>
+        </div>
+
+        <!-- Long Pipe Additional Charge -->
+        <div class="card">
+          <div class="card-header">
+            <h2>⚖️ תוספת גז לצנרת ארוכה</h2>
+            <span class="badge badge-success">מילוי במשקל</span>
+          </div>
+          <div class="form-grid form-grid-3">
+            <label class="field">
+              <span>אורך צנרת כולל (מ')</span>
+              <input id="pipeTotalMeters" type="number" min="1" max="100" value="12" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>אורך בסיס ללא תוספת (מ')</span>
+              <input id="pipeBaseMeters" type="number" min="0" max="30" value="5" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>קוטר צינור נוזל (דק)</span>
+              <select id="pipeLiquidSize">
+                <option value="1/4" selected>1/4" (סטנדרט עד 2 כ"ס)</option>
+                <option value="3/8">3/8" (2.5 כ"ס ומעלה)</option>
+                <option value="1/2">1/2" (גדול / VRF)</option>
+              </select>
+            </label>
+          </div>
+          <div id="pipeChargeResult" class="result-box"></div>
+        </div>
+
+        <!-- Smart NTC Sensor Checker -->
+        <div class="card">
+          <div class="card-header">
+            <h2>🌡️ בודק רגשים חכם (NTC KΩ ↔ °C)</h2>
+            <span class="badge badge-info">רב-מודד</span>
+          </div>
+          <div class="quick-add-wrap">
+            <span class="field-label">ערך נומינלי של הרגש (ב-25°C):</span>
+            <div id="ntcNominalRow" class="quick-add-row">
+              <button type="button" class="btn-chip ntc-btn" data-ntc="5">5 KΩ</button>
+              <button type="button" class="btn-chip ntc-btn active" data-ntc="10">10 KΩ</button>
+              <button type="button" class="btn-chip ntc-btn" data-ntc="15">15 KΩ</button>
+              <button type="button" class="btn-chip ntc-btn" data-ntc="20">20 KΩ</button>
+              <button type="button" class="btn-chip ntc-btn" data-ntc="50">50 KΩ</button>
+              <button type="button" class="btn-chip ntc-btn" data-ntc="200">200 KΩ</button>
+            </div>
+          </div>
+          <div class="form-grid">
+            <label class="field">
+              <span>קריאה ברב-מודד (KΩ)</span>
+              <input id="ntcMeasured" type="number" step="0.1" min="0" value="8.1" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>טמפ' משוערת של החיישן (°C)</span>
+              <input id="ntcAmbient" type="number" step="1" value="30" inputmode="decimal" />
+            </label>
+          </div>
+          <div id="ntcResult" class="result-box"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: BTU & MULTI-SPLIT ==================== -->
+      <section id="tab-btu" class="tab-panel" role="tabpanel" aria-labelledby="nav-btu">
+        <div class="card">
+          <div class="card-header">
+            <h2>❄️ מחשבון BTU וטון קירור</h2>
+            <span class="badge badge-info">אקלים ישראלי (600 BTU/מ"ר)</span>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>שטח החדר (מ"ר)</span>
+              <input id="btuArea" type="number" min="4" max="500" step="1" value="20" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>מחשבים / שרתים בחדר (+500 BTU ליח')</span>
+              <input id="btuComputers" type="number" min="0" max="50" step="1" value="0" inputmode="numeric" />
+            </label>
+          </div>
+
+          <div class="toggle-grid">
+            <label class="toggle-card">
+              <input id="btuSun" type="checkbox" />
+              <span>☀️ חשיפה לשמש ישירה <strong>(+15%)</strong></span>
+            </label>
+            <label class="toggle-card">
+              <input id="btuCeiling" type="checkbox" />
+              <span>📐 תקרה גבוהה מעל 2.7 מ' <strong>(+10%)</strong></span>
+            </label>
+            <label class="toggle-card">
+              <input id="btuTopFloor" type="checkbox" />
+              <span>🏠 קומה עליונה / מתחת לגג <strong>(+20%)</strong></span>
+            </label>
+          </div>
+
+          <div id="btuResult" class="result-box"></div>
+        </div>
+
+        <!-- Multi-Split 130% Checker -->
+        <div class="card">
+          <div class="card-header">
+            <h2>🔗 בודק העמסת Multi-Split / VRF</h2>
+            <span class="badge badge-warning">כלל 130% מקסימום</span>
+          </div>
+
+          <label class="field">
+            <span>תפוקת יחידת חוץ (טון קירור — 1 טון = 12,000 BTU)</span>
+            <input id="multiOutdoorTons" type="number" min="1" max="20" step="0.5" value="3" inputmode="decimal" />
+          </label>
+
+          <div class="quick-add-wrap">
+            <span class="field-label">הוסף יחידת פנים מהירה:</span>
+            <div class="quick-add-row">
+              <button type="button" class="btn-chip" data-add-indoor="9000">+ 9K (1 כ"ס)</button>
+              <button type="button" class="btn-chip" data-add-indoor="12000">+ 12K (1.25)</button>
+              <button type="button" class="btn-chip" data-add-indoor="14000">+ 14K (1.5)</button>
+              <button type="button" class="btn-chip" data-add-indoor="18000">+ 18K (2 כ"ס)</button>
+              <button type="button" class="btn-chip" data-add-indoor="24000">+ 24K (2.5)</button>
+            </div>
+          </div>
+
+          <div id="multiIndoorList" class="indoor-list"></div>
+          <div id="multiResult" class="result-box"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: ELECTRICAL ==================== -->
+      <section id="tab-electrical" class="tab-panel" role="tabpanel" aria-labelledby="nav-electrical">
+        <!-- Load & Breaker -->
+        <div class="card">
+          <div class="card-header">
+            <h2>⚡ עומס, מאמ"ת ושטח חתך כבל</h2>
+            <span class="badge badge-amber">חוק החשמל · כלל 80%</span>
+          </div>
+
+          <div class="phase-switch" role="radiogroup" aria-label="סוג הזנה">
+            <button type="button" class="phase-btn active" data-phase="1">חד-פאזי (230V)</button>
+            <button type="button" class="phase-btn" data-phase="3">תלת-פאזי (400V)</button>
+          </div>
+
+          <div class="quick-add-wrap">
+            <span class="field-label">הספקים נפוצים במיזוג:</span>
+            <div class="quick-add-row">
+              <button type="button" class="btn-chip" data-watts="1100" data-phase-preset="1">1–1.25 כ"ס (~1.1kW)</button>
+              <button type="button" class="btn-chip" data-watts="2200" data-phase-preset="1">2–2.5 כ"ס (~2.2kW)</button>
+              <button type="button" class="btn-chip" data-watts="3500" data-phase-preset="1">3.5 כ"ס (~3.5kW)</button>
+              <button type="button" class="btn-chip" data-watts="5500" data-phase-preset="3">מיני מרכזי 5 כ"ס (~5.5kW)</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>הספק חשמלי (וואט — W)</span>
+              <input id="elecWatts" type="number" min="100" max="50000" step="100" value="2500" inputmode="numeric" />
+            </label>
+            <label class="field">
+              <span>מקדם הספק (cos φ)</span>
+              <select id="elecPf">
+                <option value="1">1.0 (התנגדותי / בסיס)</option>
+                <option value="0.95" selected>0.95 (מזגן Inverter)</option>
+                <option value="0.85">0.85 (מדחס On/Off / מנוע)</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="elecResult" class="result-box"></div>
+        </div>
+
+        <!-- Voltage Drop Calculator -->
+        <div class="card">
+          <div class="card-header">
+            <h2>📏 מחשבון מפל מתח לפי אורך קו</h2>
+            <span class="badge badge-info">מקסימום 3% תקני</span>
+          </div>
+          <div class="form-grid form-grid-3">
+            <label class="field">
+              <span>זרם עבודה (A)</span>
+              <input id="vdAmps" type="number" min="1" max="100" step="0.5" value="14" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>אורך כבל לכיוון אחד (מ')</span>
+              <input id="vdLength" type="number" min="1" max="300" step="1" value="30" inputmode="numeric" />
+            </label>
+            <label class="field">
+              <span>חתך כבל קיים (מ"מ²)</span>
+              <select id="vdWire">
+                <option value="1.5">1.5 מ"מ²</option>
+                <option value="2.5" selected>2.5 מ"מ²</option>
+                <option value="4">4 מ"מ²</option>
+                <option value="6">6 מ"מ²</option>
+                <option value="10">10 מ"מ²</option>
+                <option value="16">16 מ"מ²</option>
+              </select>
+            </label>
+          </div>
+          <div id="vdResult" class="result-box"></div>
+        </div>
+
+        <!-- 50Hz Capacitor Checker -->
+        <div class="card">
+          <div class="card-header">
+            <h2>🔋 בודק קבלים (µF) — רשת 50Hz</h2>
+            <span class="badge badge-success">ישיר או תחת עומס</span>
+          </div>
+          <div class="phase-switch">
+            <button type="button" class="cap-mode-btn active" data-cap-mode="direct">מדידה ישירה (µF)</button>
+            <button type="button" class="cap-mode-btn" data-cap-mode="live">תחת עומס (A + V)</button>
+          </div>
+
+          <div class="quick-add-wrap">
+            <span class="field-label">קבלים נפוצים במיזוג:</span>
+            <div class="quick-add-row">
+              <button type="button" class="btn-chip" data-cap-rated="1.5">1.5 µF</button>
+              <button type="button" class="btn-chip" data-cap-rated="2">2 µF</button>
+              <button type="button" class="btn-chip" data-cap-rated="3">3 µF</button>
+              <button type="button" class="btn-chip" data-cap-rated="25">25 µF</button>
+              <button type="button" class="btn-chip" data-cap-rated="35">35 µF</button>
+              <button type="button" class="btn-chip" data-cap-rated="45">45 µF</button>
+              <button type="button" class="btn-chip" data-cap-rated="50">50 µF</button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <label class="field">
+              <span>ערך נומינלי רשום על הקבל (µF)</span>
+              <input id="capRated" type="number" step="0.5" min="0.5" value="35" inputmode="decimal" />
+            </label>
+            <label class="field" id="capDirectWrap">
+              <span>קריאה במד קבלים (µF)</span>
+              <input id="capMeasured" type="number" step="0.1" min="0" value="31.5" inputmode="decimal" />
+            </label>
+          </div>
+
+          <div id="capLiveWrap" class="form-grid hidden">
+            <label class="field">
+              <span>זרם על חוט ה-Run בצבת (A)</span>
+              <input id="capLoadAmps" type="number" step="0.1" min="0" value="2.8" inputmode="decimal" />
+            </label>
+            <label class="field">
+              <span>מתח על הדקי הקבל (V AC)</span>
+              <input id="capVolts" type="number" step="1" min="50" value="285" inputmode="decimal" />
+            </label>
+          </div>
+
+          <div id="capResult" class="result-box"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: WORK REPORT & SIGNATURE ==================== -->
+      <section id="tab-report" class="tab-panel" role="tabpanel" aria-labelledby="nav-report">
+        <div class="card">
+          <div class="card-header">
+            <h2>📋 דוח עבודה, תמחור וחתימה</h2>
+            <span class="badge badge-success">WhatsApp + PDF</span>
+          </div>
+
+          <form id="reportForm" class="report-form">
+            <div class="form-grid">
+              <label class="field">
+                <span>שם הטכנאי / העסק (נשמר קבוע)</span>
+                <input id="repTechName" type="text" placeholder="לדוגמה: אלי מיזוג וחשמל" />
+              </label>
+              <label class="field">
+                <span>טלפון טכנאי</span>
+                <input id="repTechPhone" type="tel" placeholder="050-0000000" />
+              </label>
+            </div>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>שם הלקוח</span>
+                <input id="repClientName" type="text" placeholder="שם מלא" required />
+              </label>
+              <label class="field">
+                <span>טלפון הלקוח (לשליחה ב-WhatsApp)</span>
+                <input id="repClientPhone" type="tel" placeholder="05X-XXXXXXX" />
+              </label>
+            </div>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>כתובת</span>
+                <input id="repAddress" type="text" placeholder="עיר, רחוב, דירה" />
+              </label>
+              <label class="field">
+                <span>סוג שירות</span>
+                <select id="repServiceType">
+                  <option value="תיקון תקלה">תיקון תקלה</option>
+                  <option value="התקנת מזגן חדש">התקנת מזגן חדש</option>
+                  <option value="בדיקת דליפה ומילוי גז">בדיקת דליפה ומילוי גז</option>
+                  <option value="ניקוי ותחזוקה שוטפת">ניקוי ותחזוקה שוטפת</option>
+                  <option value="עבודת חשמל / לוח">עבודת חשמל / לוח</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="form-grid">
+              <label class="field">
+                <span>יצרן ודגם המזגן</span>
+                <input id="repUnitModel" type="text" placeholder="לדוגמה: תדיראן אלפא 18A" />
+              </label>
+              <label class="field">
+                <span>קוד תקלה שנמצא</span>
+                <input id="repErrorCode" type="text" placeholder="לדוגמה: E6 / EC" />
+              </label>
+            </div>
+
+            <!-- Quick Price Chips -->
+            <div class="quick-add-wrap">
+              <span class="field-label">הוספה מהירה למחירון ולפירוט:</span>
+              <div class="quick-add-row">
+                <button type="button" class="btn-chip" data-quick-item="החלפת קבל מדחס/מאוורר" data-quick-price="350">+ קבל ₪350</button>
+                <button type="button" class="btn-chip" data-quick-item="החלפת רגש טמפרטורה NTC" data-quick-price="380">+ רגש ₪380</button>
+                <button type="button" class="btn-chip" data-quick-item="תיקון דליפה בפלייר" data-quick-price="450">+ דליפה ₪450</button>
+                <button type="button" class="btn-chip" data-quick-item="וואקום ומילוי גז במשקל" data-quick-price="550">+ וואקום וגז ₪550</button>
+                <button type="button" class="btn-chip" data-quick-item="שטיפה בלחץ (סוללה + מאיץ)" data-quick-price="400">+ שטיפה ₪400</button>
+                <button type="button" class="btn-chip" data-quick-item="תוספת מטר צנרת נחושת" data-quick-price="130">+ מטר צנרת ₪130</button>
+              </div>
+            </div>
+
+            <label class="field">
+              <span>פירוט העבודה והחלקים שהוחלפו</span>
+              <textarea id="repSummary" rows="3" placeholder="תאר בקצרה את האבחון, התיקון והחלפים..."></textarea>
+            </label>
+
+            <div class="form-grid form-grid-3">
+              <label class="field">
+                <span>לחץ גז (PSI)</span>
+                <input id="repPsi" type="text" placeholder="125 PSI" />
+              </label>
+              <label class="field">
+                <span>זרם עבודה (A)</span>
+                <input id="repAmps" type="text" placeholder="6.4 A" />
+              </label>
+              <label class="field">
+                <span>טמפ' יציאה (°C)</span>
+                <input id="repTemp" type="text" placeholder="9°C" />
+              </label>
+            </div>
+
+            <div class="form-grid form-grid-3">
+              <label class="field">
+                <span>סכום בסיס (₪)</span>
+                <input id="repPrice" type="number" min="0" step="10" placeholder="450" inputmode="numeric" />
+              </label>
+              <label class="field">
+                <span>מע"מ</span>
+                <select id="repVatMode">
+                  <option value="included" selected>כולל מע"מ</option>
+                  <option value="add18">+ 18% מע"מ</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>אחריות על העבודה</span>
+                <select id="repWarranty">
+                  <option value="3 חודשים">3 חודשים</option>
+                  <option value="6 חודשים">6 חודשים</option>
+                  <option value="12 חודשים (שנה)" selected>12 חודשים (שנה)</option>
+                  <option value="24 חודשים (שנתיים)">24 חודשים (שנתיים)</option>
+                  <option value="ללא אחריות">ללא אחריות</option>
+                </select>
+              </label>
+            </div>
+
+            <div id="vatSummaryBox" class="tip-box hidden" style="margin-bottom:12px"></div>
+
+            <!-- Client Finger Signature Pad -->
+            <div class="sig-wrap">
+              <div class="sig-header">
+                <span class="field-label">✍️ חתימת הלקוח על המסך (נכנסת ל-PDF):</span>
+                <button type="button" id="clearSigBtn" class="btn-ghost-sm">נקה חתימה</button>
+              </div>
+              <canvas id="sigCanvas" class="sig-canvas" width="520" height="160"></canvas>
+            </div>
+
+            <div class="report-actions no-print">
+              <button type="button" id="sendWhatsappBtn" class="btn-primary btn-whatsapp">💬 שלח ב-WhatsApp</button>
+              <button type="button" id="copyReportBtn" class="btn-secondary">📋 העתק טקסט</button>
+              <button type="button" id="printReportBtn" class="btn-secondary">🖨️ הדפס / PDF</button>
+              <button type="submit" class="btn-secondary">💾 שמור בהיסטוריה</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Saved Jobs History -->
+        <div class="card no-print">
+          <div class="card-header">
+            <h2>🗂️ היסטוריית עבודות (מקומי במכשיר)</h2>
+            <span id="historyCount" class="badge badge-info">0 עבודות</span>
+          </div>
+          <div id="historyList" class="history-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Print-only clean report view -->
+    <section id="printSheet" class="print-only"></section>
+
+    <!-- Android Material 3 Bottom Navigation (5 Tabs) -->
+    <nav class="bottom-nav no-print" role="tablist" aria-label="ניווט ראשי">
+      <button id="nav-errors" type="button" class="nav-btn active" role="tab" aria-selected="true" data-tab="tab-errors">
+        <span class="nav-pill"><span class="nav-icon" aria-hidden="true">🚨</span></span>
+        <span>תקלות</span>
+      </button>
+      <button id="nav-gas" type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="tab-gas">
+        <span class="nav-pill"><span class="nav-icon" aria-hidden="true">🌡️</span></span>
+        <span>גז ורגשים</span>
+      </button>
+      <button id="nav-btu" type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="tab-btu">
+        <span class="nav-pill"><span class="nav-icon" aria-hidden="true">❄️</span></span>
+        <span>BTU</span>
+      </button>
+      <button id="nav-electrical" type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="tab-electrical">
+        <span class="nav-pill"><span class="nav-icon" aria-hidden="true">⚡</span></span>
+        <span>חשמל</span>
+      </button>
+      <button id="nav-report" type="button" class="nav-btn" role="tab" aria-selected="false" data-tab="tab-report">
+        <span class="nav-pill"><span class="nav-icon" aria-hidden="true">📋</span></span>
+        <span>דוח וחתימה</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal: Add Custom Error Code -->
+  <div id="customCodeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="customCodeTitle">
+    <div class="modal-sheet">
+      <div class="panel-header-inline">
+        <h2 id="customCodeTitle">➕ הוסף קוד תקלה אישי</h2>
+        <button id="closeCustomModalBtn" type="button" class="btn-icon" aria-label="סגור">✕</button>
+      </div>
+      <form id="customCodeForm">
+        <div class="form-grid">
+          <label class="field">
+            <span>מותג</span>
+            <select id="custBrand"></select>
+          </label>
+          <label class="field">
+            <span>קוד (לדוגמה E9 / F14)</span>
+            <input id="custCode" type="text" required placeholder="E9" />
+          </label>
+        </div>
+        <label class="field">
+          <span>כותרת התקלה</span>
+          <input id="custTitle" type="text" required placeholder="תקלת משאבת ניקוז / חיישן..." />
+        </label>
+        <label class="field">
+          <span>שלבי בדיקה (שורה לכל בדיקה)</span>
+          <textarea id="custChecks" rows="2" placeholder="בדוק מתח 230V&#10;מדוד התנגדות"></textarea>
+        </label>
+        <label class="field">
+          <span>פתרון מאומת מהשטח</span>
+          <textarea id="custSolution" rows="2" required placeholder="החלפת קבל / חיישן 10KΩ..."></textarea>
+        </label>
+        <button type="submit" class="btn-primary" style="width:100%">שמור קוד במכשיר</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Backup / Restore -->
+  <div id="backupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="backupTitle">
+    <div class="modal-sheet">
+      <div class="panel-header-inline">
+        <h2 id="backupTitle">💾 גיבוי ושחזור נתונים</h2>
+        <button id="closeBackupModalBtn" type="button" class="btn-icon" aria-label="סגור">✕</button>
+      </div>
+      <p class="error-meaning" style="margin-bottom:12px">
+        ייצא את כל היסטוריית העבודות, ההערות האישיות, פרטי הטכנאי והקודים שהוספת לקובץ JSON אחד כדי להעביר לטלפון חדש.
+      </p>
+      <div id="backupStats" class="tip-box" style="margin-bottom:12px"></div>
+      <div class="report-actions">
+        <button id="exportBackupBtn" type="button" class="btn-primary">⬇️ ייצוא גיבוי JSON</button>
+        <label class="btn-secondary" style="text-align:center; cursor:pointer">
+          ⬆️ ייבוא מקובץ
+          <input id="importBackupInput" type="file" accept="application/json,.json" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

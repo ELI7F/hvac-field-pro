@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HVAC Field Pro</string>
+    <string name="title_activity_main">HVAC Field Pro</string>
+    <string name="package_name">com.elifrid.hvacfieldpro</string>
+    <string name="custom_url_scheme">com.elifrid.hvacfieldpro</string>
+</resources>

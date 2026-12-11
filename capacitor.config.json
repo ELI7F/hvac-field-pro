@@ -1,0 +1,8 @@
+{
+  "appId": "com.elifrid.hvacfieldpro",
+  "appName": "HVAC Field Pro",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
